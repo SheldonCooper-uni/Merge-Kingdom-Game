@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Merge Kingdom</title>
+    <!--
+    ============================================
+    MERGE KINGDOM v2.0
+    ============================================
+    A polished merge game with:
+    - Passive income system
+    - Daily missions
+    - Achievements
+    - Combo system
+    - Progression/unlocks
+    - Glassmorphism design
+    - Particle effects
+    - localStorage persistence
+
+    DEPLOYMENT TO GITHUB PAGES:
+    1. Create a repository on GitHub
+    2. Upload this file as index.html
+    3. Go to Settings > Pages
+    4. Set source to main branch
+    5. Your game will be live at: https://yourusername.github.io/repo-name/
+
+    ADMOB INTEGRATION (Future):
+    1. Create AdMob account at admob.google.com
+    2. Create ad units (banner, interstitial, rewarded)
+    3. For web, use Google AdSense instead
+    4. Add script: <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+    5. Replace ad placeholders with AdSense code blocks
+
+    EXPANDING FEATURES:
+    - Add more items to ITEMS array for progression
+    - Add more achievements to ACHIEVEMENTS array
+    - Add seasonal themes in CSS variables
+    - Add trading: create GEMS currency, gem shop items
+    ============================================
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ============================================
+           CSS VARIABLES - DESIGN SYSTEM
+           ============================================ */
+        :root {
+            /* Primary Colors */
+            --primary: #7C3AED;
+            --primary-light: #A78BFA;
+            --primary-dark: #5B21B6;
+
+            /* Secondary Colors */
+            --secondary: #F59E0B;
+            --secondary-light: #FBBF24;
+            --secondary-dark: #D97706;
+
+            /* Accent Colors */
+            --accent: #10B981;
+            --accent-light: #34D399;
+            --accent-dark: #059669;
+
+            /* Background Colors */
+            --bg-dark: #1F2937;
+            --bg-darker: #111827;
+            --bg-card: rgba(255, 255, 255, 0.08);
+
+            /* Text Colors */
+            --text-primary: #F9FAFB;
+            --text-secondary: #D1D5DB;
+            --text-muted: #9CA3AF;
+
+            /* Glassmorphism */
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+
+            /* Status Colors */
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --info: #3B82F6;
+
+            /* Gradients */
+            --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            --gradient-secondary: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-dark) 100%);
+            --gradient-accent: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+            --gradient-bg: linear-gradient(180deg, var(--bg-dark) 0%, var(--bg-darker) 100%);
+
+            /* Spacing */
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+            --spacing-xl: 32px;
+
+            /* Border Radius */
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+
+            /* Transitions */
+            --transition-fast: 0.15s ease;
+            --transition-normal: 0.3s ease;
+            --transition-slow: 0.5s ease;
+        }
+
+        /* ============================================
+           RESET & BASE STYLES
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            font-size: 16px;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--gradient-bg);
+            background-attachment: fixed;
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: var(--spacing-md);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Background Pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                radial-gradient(circle at 20% 50%, rgba(124, 58, 237, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(245, 158, 11, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 40% 80%, rgba(16, 185, 129, 0.08) 0%, transparent 40%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ============================================
+           GAME CONTAINER
+           ============================================ */
+        .game-container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-xl);
+            padding: var(--spacing-lg);
+            box-shadow: var(--glass-shadow);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============================================
+           HEADER
+           ============================================ */
+        .header {
+            text-align: center;
+            margin-bottom: var(--spacing-lg);
+            position: relative;
+        }
+
+        .header-title {
+            font-family: 'Fredoka', cursive;
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 50%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 4px 20px rgba(124, 58, 237, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+        }
+
+        .header-controls {
+            display: flex;
+            justify-content: center;
+            gap: var(--spacing-sm);
+            margin-top: var(--spacing-sm);
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--glass-border);
+            background: var(--glass-bg);
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all var(--transition-fast);
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* ============================================
+           STATS BAR
+           ============================================ */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .stat-box {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-sm) var(--spacing-md);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+        }
+
+        .stat-box.coins::before { background: var(--secondary); }
+        .stat-box.score::before { background: var(--primary); }
+        .stat-box.level::before { background: var(--accent); }
+
+        .stat-icon {
+            font-size: 1.2rem;
+            margin-bottom: 2px;
+        }
+
+        .stat-value {
+            font-family: 'Fredoka', cursive;
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .income-rate {
+            font-size: 0.75rem;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        /* ============================================
+           DAILY MISSIONS
+           ============================================ */
+        .missions-section {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .missions-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-sm);
+            cursor: pointer;
+        }
+
+        .missions-title {
+            font-family: 'Fredoka', cursive;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+
+        .missions-badge {
+            background: var(--gradient-primary);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 600;
+        }
+
+        .missions-toggle {
+            color: var(--text-muted);
+            transition: transform var(--transition-fast);
+        }
+
+        .missions-toggle.collapsed {
+            transform: rotate(-90deg);
+        }
+
+        .missions-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .missions-list.collapsed {
+            display: none;
+        }
+
+        .mission-item {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: var(--radius-sm);
+            padding: var(--spacing-sm) var(--spacing-md);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mission-item.completed {
+            opacity: 0.6;
+        }
+
+        .mission-text {
+            font-size: 0.85rem;
+            margin-bottom: var(--spacing-xs);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+
+        .mission-reward {
+            font-size: 0.75rem;
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        .mission-progress {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: var(--spacing-xs);
+        }
+
+        .mission-progress-bar {
+            height: 100%;
+            background: var(--gradient-accent);
+            border-radius: 3px;
+            transition: width var(--transition-normal);
+        }
+
+        .mission-check {
+            color: var(--success);
+            font-size: 1rem;
+        }
+
+        /* ============================================
+           COMBO DISPLAY
+           ============================================ */
+        .combo-display {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-sm) var(--spacing-md);
+            text-align: center;
+            z-index: 100;
+            opacity: 0;
+            transform: translateX(100px);
+            transition: all var(--transition-normal);
+            pointer-events: none;
+        }
+
+        .combo-display.active {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .combo-count {
+            font-family: 'Fredoka', cursive;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--secondary);
+        }
+
+        .combo-bonus {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .combo-timer {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            margin-top: var(--spacing-xs);
+            overflow: hidden;
+        }
+
+        .combo-timer-bar {
+            height: 100%;
+            background: var(--gradient-secondary);
+            border-radius: 2px;
+            transition: width 0.1s linear;
+        }
+
+        /* ============================================
+           GAME BOARD
+           ============================================ */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--spacing-sm);
+            background: rgba(0, 0, 0, 0.3);
+            padding: var(--spacing-md);
+            border-radius: var(--radius-lg);
+            margin-bottom: var(--spacing-md);
+            min-height: 340px;
+            position: relative;
+        }
+
+        .game-slot {
+            aspect-ratio: 1;
+            background: var(--glass-bg);
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            position: relative;
+            overflow: visible;
+        }
+
+        .game-slot:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .game-slot.filled {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.2) 0%, rgba(16, 185, 129, 0.1) 100%);
+            border: 2px solid var(--primary-light);
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.2);
+        }
+
+        .game-slot.selected {
+            border-color: var(--secondary);
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+        }
+
+        .game-slot.drag-over {
+            background: rgba(245, 158, 11, 0.2);
+            border-color: var(--secondary);
+            transform: scale(1.05);
+        }
+
+        .game-slot.dragging {
+            opacity: 0.5;
+            transform: scale(0.9);
+        }
+
+        .game-slot.high-level {
+            animation: glow-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes glow-pulse {
+            0%, 100% { box-shadow: 0 0 10px rgba(245, 158, 11, 0.3); }
+            50% { box-shadow: 0 0 25px rgba(245, 158, 11, 0.6); }
+        }
+
+        .item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            user-select: none;
+            transition: transform var(--transition-fast);
+        }
+
+        .item:active {
+            cursor: grabbing;
+        }
+
+        .item-icon {
+            font-size: 2rem;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+            transition: transform var(--transition-fast);
+        }
+
+        .item-level {
+            font-family: 'Fredoka', cursive;
+            font-size: 0.65rem;
+            color: var(--primary-light);
+            font-weight: 600;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1px 6px;
+            border-radius: 8px;
+            margin-top: 2px;
+        }
+
+        .item-income {
+            font-size: 0.55rem;
+            color: var(--accent);
+            margin-top: 1px;
+        }
+
+        /* Locked items */
+        .game-slot.locked {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .game-slot.locked::after {
+            content: '🔒';
+            position: absolute;
+            font-size: 1.2rem;
+        }
+
+        /* ============================================
+           CONTROLS
+           ============================================ */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .btn {
+            padding: var(--spacing-md);
+            border: none;
+            border-radius: var(--radius-md);
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-xs);
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn:disabled:hover::before {
+            left: -100%;
+        }
+
+        .btn-buy {
+            background: var(--gradient-primary);
+        }
+
+        .btn-sell {
+            background: var(--gradient-accent);
+        }
+
+        .btn-bomb {
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+        }
+
+        .btn-shuffle {
+            background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        }
+
+        .btn-auto {
+            background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+        }
+
+        .btn-boost {
+            background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+        }
+
+        .btn-cost {
+            font-size: 0.75rem;
+            opacity: 0.9;
+        }
+
+        /* Power-up controls */
+        .power-controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--spacing-xs);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .power-btn {
+            padding: var(--spacing-sm);
+            font-size: 0.75rem;
+        }
+
+        .power-btn .btn-icon {
+            font-size: 1.2rem;
+        }
+
+        .power-btn .btn-label {
+            display: none;
+        }
+
+        @media (min-width: 400px) {
+            .power-btn .btn-label {
+                display: inline;
+                margin-left: 4px;
+            }
+        }
+
+        /* Active power-up indicator */
+        .power-active {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            width: 12px;
+            height: 12px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.7; }
+        }
+
+        /* ============================================
+           ACHIEVEMENTS SECTION
+           ============================================ */
+        .achievements-section {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .achievements-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .achievements-title {
+            font-family: 'Fredoka', cursive;
+            font-size: 1rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+
+        .achievements-progress {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: var(--spacing-xs);
+            margin-top: var(--spacing-sm);
+        }
+
+        .achievements-grid.collapsed {
+            display: none;
+        }
+
+        .achievement-icon {
+            aspect-ratio: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            position: relative;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+
+        .achievement-icon:hover {
+            transform: scale(1.1);
+        }
+
+        .achievement-icon.locked {
+            filter: grayscale(1);
+            opacity: 0.4;
+        }
+
+        .achievement-icon.unlocked {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.3) 0%, rgba(124, 58, 237, 0.3) 100%);
+            border: 1px solid var(--secondary);
+        }
+
+        .achievement-tooltip {
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-darker);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-sm);
+            padding: var(--spacing-sm);
+            white-space: nowrap;
+            font-size: 0.75rem;
+            opacity: 0;
+            visibility: hidden;
+            transition: all var(--transition-fast);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .achievement-icon:hover .achievement-tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* ============================================
+           AD PLACEHOLDER
+           ============================================ */
+        .ad-banner {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+            border: 1px dashed var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            text-align: center;
+            margin-top: var(--spacing-md);
+        }
+
+        .ad-banner-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .ad-btn {
+            background: linear-gradient(135deg, var(--secondary) 0%, var(--secondary-dark) 100%);
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: var(--spacing-sm) var(--spacing-md);
+            color: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+
+        .ad-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* ============================================
+           PARTICLE SYSTEM
+           ============================================ */
+        .particle-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: particle-fall 1s ease-out forwards;
+        }
+
+        @keyframes particle-fall {
+            0% {
+                opacity: 1;
+                transform: translateY(0) rotate(0deg) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100px) rotate(360deg) scale(0);
+            }
+        }
+
+        .particle-sparkle {
+            animation: sparkle 0.6s ease-out forwards;
+        }
+
+        @keyframes sparkle {
+            0% {
+                opacity: 1;
+                transform: scale(0) rotate(0deg);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.2) rotate(180deg);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(0) rotate(360deg);
+            }
+        }
+
+        .confetti {
+            animation: confetti-fall 1.5s ease-out forwards;
+        }
+
+        @keyframes confetti-fall {
+            0% {
+                opacity: 1;
+                transform: translateY(0) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(200px) rotate(720deg);
+            }
+        }
+
+        /* ============================================
+           FLOATING TEXT
+           ============================================ */
+        .floating-text {
+            position: fixed;
+            pointer-events: none;
+            font-family: 'Fredoka', cursive;
+            font-weight: 700;
+            z-index: 1000;
+            animation: float-up 1s ease-out forwards;
+        }
+
+        @keyframes float-up {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-50px) scale(1.2);
+            }
+        }
+
+        .floating-text.coins {
+            color: var(--secondary);
+            text-shadow: 0 2px 10px rgba(245, 158, 11, 0.5);
+        }
+
+        .floating-text.score {
+            color: var(--primary-light);
+            text-shadow: 0 2px 10px rgba(124, 58, 237, 0.5);
+        }
+
+        .floating-text.combo {
+            color: var(--accent);
+            text-shadow: 0 2px 10px rgba(16, 185, 129, 0.5);
+            font-size: 1.5rem;
+        }
+
+        .floating-text.income {
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+
+        /* ============================================
+           ACHIEVEMENT POPUP
+           ============================================ */
+        .achievement-popup {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: linear-gradient(135deg, var(--bg-darker) 0%, var(--bg-dark) 100%);
+            border: 2px solid var(--secondary);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-md) var(--spacing-lg);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            z-index: 2000;
+            box-shadow: 0 10px 40px rgba(245, 158, 11, 0.3);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .achievement-popup.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .achievement-popup-icon {
+            font-size: 2.5rem;
+        }
+
+        .achievement-popup-content {
+            text-align: left;
+        }
+
+        .achievement-popup-title {
+            font-family: 'Fredoka', cursive;
+            font-size: 0.9rem;
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        .achievement-popup-name {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .achievement-popup-reward {
+            font-size: 0.8rem;
+            color: var(--accent);
+        }
+
+        /* ============================================
+           MODAL (Settings, etc.)
+           ============================================ */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-dark);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-xl);
+            padding: var(--spacing-lg);
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .modal-title {
+            font-family: 'Fredoka', cursive;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* ============================================
+           ANIMATIONS
+           ============================================ */
+        .merge-animation {
+            animation: merge-effect 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes merge-effect {
+            0% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.3) rotate(-10deg); }
+            50% { transform: scale(1.4) rotate(10deg); }
+            75% { transform: scale(1.2) rotate(-5deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .bounce-in {
+            animation: bounce-in 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes bounce-in {
+            0% { transform: scale(0); opacity: 0; }
+            60% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* ============================================
+           RESPONSIVE DESIGN
+           ============================================ */
+        @media (max-width: 400px) {
+            .game-container {
+                padding: var(--spacing-md);
+            }
+
+            .header-title {
+                font-size: 1.8rem;
+            }
+
+            .stat-value {
+                font-size: 1.2rem;
+            }
+
+            .item-icon {
+                font-size: 1.6rem;
+            }
+
+            .btn {
+                padding: var(--spacing-sm) var(--spacing-md);
+                font-size: 0.8rem;
+            }
+
+            .power-btn {
+                padding: var(--spacing-xs);
+            }
+        }
+
+        @media (min-width: 600px) {
+            .game-container {
+                padding: var(--spacing-xl);
+            }
+        }
+
+        /* Disable hover effects on touch devices */
+        @media (hover: none) {
+            .game-slot:hover {
+                background: var(--glass-bg);
+                border-color: rgba(255, 255, 255, 0.15);
+            }
+
+            .game-slot.filled:hover {
+                background: linear-gradient(135deg, rgba(124, 58, 237, 0.2) 0%, rgba(16, 185, 129, 0.1) 100%);
+            }
+
+            .btn:hover {
+                transform: none;
+            }
+
+            .btn:hover::before {
+                left: -100%;
+            }
+        }
+
+        /* ============================================
+           LOADING SKELETON
+           ============================================ */
+        .skeleton {
+            background: linear-gradient(90deg, var(--glass-bg) 25%, rgba(255, 255, 255, 0.1) 50%, var(--glass-bg) 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s infinite;
+        }
+
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* ============================================
+           INFO SECTION
+           ============================================ */
+        .info-section {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            text-align: center;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .info-section strong {
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Particle Container -->
+    <div class="particle-container" id="particleContainer"></div>
+
+    <!-- Achievement Popup -->
+    <div class="achievement-popup" id="achievementPopup">
+        <div class="achievement-popup-icon" id="achievementPopupIcon"></div>
+        <div class="achievement-popup-content">
+            <div class="achievement-popup-title">Achievement Unlocked!</div>
+            <div class="achievement-popup-name" id="achievementPopupName"></div>
+            <div class="achievement-popup-reward" id="achievementPopupReward"></div>
+        </div>
+    </div>
+
+    <!-- Combo Display -->
+    <div class="combo-display" id="comboDisplay">
+        <div class="combo-count" id="comboCount">x2</div>
+        <div class="combo-bonus" id="comboBonus">+10% Bonus</div>
+        <div class="combo-timer">
+            <div class="combo-timer-bar" id="comboTimerBar"></div>
+        </div>
+    </div>
+
+    <!-- Main Game Container -->
+    <div class="game-container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="header-title">Merge Kingdom</h1>
+            <div class="header-controls">
+                <button class="icon-btn" id="settingsBtn" title="Settings">&#9881;</button>
+                <button class="icon-btn" id="soundBtn" title="Sound">&#128266;</button>
+                <button class="icon-btn" id="resetBtn" title="Reset Game">&#8635;</button>
+            </div>
+        </div>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="stat-box coins">
+                <div class="stat-icon">&#128176;</div>
+                <div class="stat-value" id="coinsValue">100</div>
+                <div class="stat-label">Coins</div>
+                <div class="income-rate" id="incomeRate">(+0/5s)</div>
+            </div>
+            <div class="stat-box score">
+                <div class="stat-icon">&#127942;</div>
+                <div class="stat-value" id="scoreValue">0</div>
+                <div class="stat-label">Score</div>
+            </div>
+            <div class="stat-box level">
+                <div class="stat-icon">&#9889;</div>
+                <div class="stat-value" id="levelValue">1</div>
+                <div class="stat-label">Level</div>
+            </div>
+        </div>
+
+        <!-- Daily Missions -->
+        <div class="missions-section">
+            <div class="missions-header" id="missionsHeader">
+                <div class="missions-title">
+                    &#128197; Daily Missions
+                    <span class="missions-badge" id="missionsBadge">0/3</span>
+                </div>
+                <span class="missions-toggle" id="missionsToggle">&#9660;</span>
+            </div>
+            <div class="missions-list" id="missionsList"></div>
+        </div>
+
+        <!-- Game Board -->
+        <div class="game-board" id="gameBoard"></div>
+
+        <!-- Main Controls -->
+        <div class="controls">
+            <button class="btn btn-buy" id="buyBtn">
+                &#128722; Buy Item <span class="btn-cost">(50)</span>
+            </button>
+            <button class="btn btn-sell" id="sellBtn">
+                &#128181; Sell Selected
+            </button>
+        </div>
+
+        <!-- Power-up Controls -->
+        <div class="power-controls">
+            <button class="btn power-btn btn-bomb" id="bombBtn" title="Destroy selected item">
+                <span class="btn-icon">&#128163;</span>
+                <span class="btn-label">100</span>
+            </button>
+            <button class="btn power-btn btn-shuffle" id="shuffleBtn" title="Shuffle all items">
+                <span class="btn-icon">&#128256;</span>
+                <span class="btn-label">100</span>
+            </button>
+            <button class="btn power-btn btn-auto" id="autoMergeBtn" title="Auto-merge for 30s">
+                <span class="btn-icon">&#9889;</span>
+                <span class="btn-label">300</span>
+            </button>
+            <button class="btn power-btn btn-boost" id="boostBtn" title="2x Income for 60s">
+                <span class="btn-icon">&#128200;</span>
+                <span class="btn-label">250</span>
+            </button>
+        </div>
+
+        <!-- Achievements Section -->
+        <div class="achievements-section">
+            <div class="achievements-header" id="achievementsHeader">
+                <div class="achievements-title">
+                    &#127942; Achievements
+                </div>
+                <div class="achievements-progress" id="achievementsProgress">0/10</div>
+            </div>
+            <div class="achievements-grid" id="achievementsGrid"></div>
+        </div>
+
+        <!-- Info Section -->
+        <div class="info-section">
+            <strong>How to Play:</strong><br>
+            Drag & drop same items to merge!<br>
+            Higher levels = More coins & passive income!
+        </div>
+
+        <!-- Ad Banner Placeholder -->
+        <div class="ad-banner">
+            <div class="ad-banner-text">&#128250; Watch an ad for bonus coins!</div>
+            <button class="ad-btn" id="watchAdBtn">Watch Ad (+200 coins)</button>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">&#9881; Settings</h2>
+                <button class="modal-close" id="closeSettingsBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p style="text-align: center; color: var(--text-muted);">
+                    Settings coming soon!<br>
+                    (Theme, Sound, etc.)
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================
+           MERGE KINGDOM v2.0 - GAME ENGINE
+           ============================================ */
+
+        // ============================================
+        // GAME DATA & CONSTANTS
+        // ============================================
+
+        /**
+         * Item definitions with passive income rates
+         * Income is earned every 5 seconds based on items on board
+         */
+        const ITEMS = [
+            { icon: '&#127959;', name: 'Tent', level: 1, value: 10, incomeRate: 1 },
+            { icon: '&#127968;', name: 'Cottage', level: 2, value: 25, incomeRate: 3 },
+            { icon: '&#127984;', name: 'Castle', level: 3, value: 60, incomeRate: 7 },
+            { icon: '&#128081;', name: 'Palace', level: 4, value: 150, incomeRate: 15 },
+            { icon: '&#127775;', name: 'Wonder', level: 5, value: 400, incomeRate: 30 },
+            { icon: '&#128142;', name: 'Crystal', level: 6, value: 1000, incomeRate: 60 },
+            { icon: '&#128302;', name: 'Magic Realm', level: 7, value: 2500, incomeRate: 120 },
+            { icon: '&#11088;', name: 'Star Empire', level: 8, value: 6000, incomeRate: 250 }
+        ];
+
+        /**
+         * Daily missions with various objectives
+         */
+        const DAILY_MISSIONS = [
+            { id: 'merge5', type: 'merges', target: 5, reward: 100, description: 'Merge 5 items' },
+            { id: 'reachLv4', type: 'reach_level', target: 4, reward: 200, description: 'Reach Level 4 building' },
+            { id: 'earn500', type: 'earn_coins', target: 500, reward: 150, description: 'Earn 500 total coins' }
+        ];
+
+        /**
+         * Achievement definitions
+         */
+        const ACHIEVEMENTS = [
+            { id: 'first_merge', icon: '&#129309;', name: 'First Merge', description: 'Perform your first merge', reward: 50, check: (s) => s.totalMerges >= 1 },
+            { id: 'reach_castle', icon: '&#127984;', name: 'Castle Builder', description: 'Build a Castle (Lv.3)', reward: 200, check: (s) => s.highestLevel >= 3 },
+            { id: 'reach_palace', icon: '&#128081;', name: 'Royal Palace', description: 'Build a Palace (Lv.4)', reward: 300, check: (s) => s.highestLevel >= 4 },
+            { id: 'reach_wonder', icon: '&#127775;', name: 'World Wonder', description: 'Build a Wonder (Lv.5)', reward: 500, check: (s) => s.highestLevel >= 5 },
+            { id: 'reach_crystal', icon: '&#128142;', name: 'Crystal Master', description: 'Build a Crystal (Lv.6)', reward: 750, check: (s) => s.highestLevel >= 6 },
+            { id: 'earn1000', icon: '&#128176;', name: 'Coin Collector', description: 'Earn 1000 total coins', reward: 500, check: (s) => s.totalCoinsEarned >= 1000 },
+            { id: 'earn5000', icon: '&#129297;', name: 'Wealthy Ruler', description: 'Earn 5000 total coins', reward: 1000, check: (s) => s.totalCoinsEarned >= 5000 },
+            { id: 'merge50', icon: '&#127919;', name: 'Merge Master', description: 'Perform 50 merges', reward: 300, check: (s) => s.totalMerges >= 50 },
+            { id: 'fill_board', icon: '&#129513;', name: 'Full House', description: 'Fill the entire board', reward: 300, check: (s) => s.boardFilled },
+            { id: 'combo5', icon: '&#128293;', name: 'Combo King', description: 'Reach 5x combo', reward: 400, check: (s) => s.maxCombo >= 5 }
+        ];
+
+        /**
+         * Level thresholds for unlocking items
+         */
+        const LEVEL_THRESHOLDS = [
+            { level: 1, scoreRequired: 0, unlockedItems: 3 },
+            { level: 2, scoreRequired: 200, unlockedItems: 4 },
+            { level: 3, scoreRequired: 500, unlockedItems: 5 },
+            { level: 4, scoreRequired: 1500, unlockedItems: 6 },
+            { level: 5, scoreRequired: 4000, unlockedItems: 7 },
+            { level: 6, scoreRequired: 10000, unlockedItems: 8 }
+        ];
+
+        // ============================================
+        // GAME STATE
+        // ============================================
+
+        let gameState = {
+            coins: 100,
+            score: 0,
+            playerLevel: 1,
+            board: Array(16).fill(null),
+            selectedSlot: null,
+            totalMerges: 0,
+            totalCoinsEarned: 0,
+            highestLevel: 0,
+            maxCombo: 0,
+            boardFilled: false,
+            unlockedAchievements: [],
+            dailyMissions: [],
+            dailyMissionsDate: null,
+            soundEnabled: true,
+            lastSaveTime: Date.now()
+        };
+
+        // Combo system state
+        let comboState = {
+            count: 0,
+            timer: null,
+            timeRemaining: 0,
+            maxTime: 10000 // 10 seconds initial, increases with combo
+        };
+
+        // Power-up state
+        let powerUpState = {
+            autoMergeActive: false,
+            autoMergeTimer: null,
+            incomeBoostActive: false,
+            incomeBoostTimer: null,
+            incomeMultiplier: 1
+        };
+
+        // Dragging state
+        let dragState = {
+            draggedSlot: null,
+            isDragging: false
+        };
+
+        // ============================================
+        // DOM ELEMENTS
+        // ============================================
+
+        const elements = {};
+
+        function cacheElements() {
+            elements.gameBoard = document.getElementById('gameBoard');
+            elements.coinsValue = document.getElementById('coinsValue');
+            elements.scoreValue = document.getElementById('scoreValue');
+            elements.levelValue = document.getElementById('levelValue');
+            elements.incomeRate = document.getElementById('incomeRate');
+            elements.missionsList = document.getElementById('missionsList');
+            elements.missionsBadge = document.getElementById('missionsBadge');
+            elements.missionsToggle = document.getElementById('missionsToggle');
+            elements.achievementsGrid = document.getElementById('achievementsGrid');
+            elements.achievementsProgress = document.getElementById('achievementsProgress');
+            elements.comboDisplay = document.getElementById('comboDisplay');
+            elements.comboCount = document.getElementById('comboCount');
+            elements.comboBonus = document.getElementById('comboBonus');
+            elements.comboTimerBar = document.getElementById('comboTimerBar');
+            elements.particleContainer = document.getElementById('particleContainer');
+            elements.achievementPopup = document.getElementById('achievementPopup');
+            elements.achievementPopupIcon = document.getElementById('achievementPopupIcon');
+            elements.achievementPopupName = document.getElementById('achievementPopupName');
+            elements.achievementPopupReward = document.getElementById('achievementPopupReward');
+            elements.buyBtn = document.getElementById('buyBtn');
+            elements.sellBtn = document.getElementById('sellBtn');
+            elements.bombBtn = document.getElementById('bombBtn');
+            elements.shuffleBtn = document.getElementById('shuffleBtn');
+            elements.autoMergeBtn = document.getElementById('autoMergeBtn');
+            elements.boostBtn = document.getElementById('boostBtn');
+            elements.settingsBtn = document.getElementById('settingsBtn');
+            elements.soundBtn = document.getElementById('soundBtn');
+            elements.resetBtn = document.getElementById('resetBtn');
+            elements.watchAdBtn = document.getElementById('watchAdBtn');
+            elements.settingsModal = document.getElementById('settingsModal');
+            elements.closeSettingsBtn = document.getElementById('closeSettingsBtn');
+            elements.missionsHeader = document.getElementById('missionsHeader');
+            elements.achievementsHeader = document.getElementById('achievementsHeader');
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+
+        function init() {
+            cacheElements();
+            loadGame();
+            initDailyMissions();
+            renderBoard();
+            renderMissions();
+            renderAchievements();
+            updateStats();
+            setupEventListeners();
+            startPassiveIncome();
+            startAutoSave();
+        }
+
+        function setupEventListeners() {
+            // Main controls
+            elements.buyBtn.addEventListener('click', buyItem);
+            elements.sellBtn.addEventListener('click', sellItem);
+
+            // Power-ups
+            elements.bombBtn.addEventListener('click', useBomb);
+            elements.shuffleBtn.addEventListener('click', useShuffle);
+            elements.autoMergeBtn.addEventListener('click', useAutoMerge);
+            elements.boostBtn.addEventListener('click', useIncomeBoost);
+
+            // Header controls
+            elements.settingsBtn.addEventListener('click', () => {
+                elements.settingsModal.classList.add('show');
+            });
+            elements.closeSettingsBtn.addEventListener('click', () => {
+                elements.settingsModal.classList.remove('show');
+            });
+            elements.soundBtn.addEventListener('click', toggleSound);
+            elements.resetBtn.addEventListener('click', confirmReset);
+
+            // Ad button (simulated)
+            elements.watchAdBtn.addEventListener('click', watchAd);
+
+            // Collapsible sections
+            elements.missionsHeader.addEventListener('click', toggleMissions);
+            elements.achievementsHeader.addEventListener('click', toggleAchievements);
+
+            // Close modal on overlay click
+            elements.settingsModal.addEventListener('click', (e) => {
+                if (e.target === elements.settingsModal) {
+                    elements.settingsModal.classList.remove('show');
+                }
+            });
+
+            // Prevent zoom on double-tap for mobile
+            document.addEventListener('touchend', (e) => {
+                const now = Date.now();
+                if (now - lastTouchEnd <= 300) {
+                    e.preventDefault();
+                }
+                lastTouchEnd = now;
+            }, { passive: false });
+        }
+
+        let lastTouchEnd = 0;
+
+        // ============================================
+        // SAVE/LOAD SYSTEM
+        // ============================================
+
+        function saveGame() {
+            const saveData = {
+                ...gameState,
+                version: '2.0',
+                savedAt: Date.now()
+            };
+            try {
+                localStorage.setItem('mergeKingdom_v2', JSON.stringify(saveData));
+            } catch (e) {
+                console.warn('Failed to save game:', e);
+            }
+        }
+
+        function loadGame() {
+            try {
+                const saved = localStorage.getItem('mergeKingdom_v2');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    gameState = { ...gameState, ...data };
+                    // Ensure board is proper length
+                    if (gameState.board.length !== 16) {
+                        gameState.board = Array(16).fill(null);
+                    }
+                }
+            } catch (e) {
+                console.warn('Failed to load game:', e);
+            }
+        }
+
+        function startAutoSave() {
+            setInterval(() => {
+                saveGame();
+            }, 10000); // Auto-save every 10 seconds
+        }
+
+        function confirmReset() {
+            if (confirm('Are you sure you want to reset your game? All progress will be lost!')) {
+                localStorage.removeItem('mergeKingdom_v2');
+                location.reload();
+            }
+        }
+
+        // ============================================
+        // DAILY MISSIONS
+        // ============================================
+
+        function initDailyMissions() {
+            const today = new Date().toDateString();
+
+            if (gameState.dailyMissionsDate !== today) {
+                // Reset daily missions
+                gameState.dailyMissionsDate = today;
+                gameState.dailyMissions = DAILY_MISSIONS.map(m => ({
+                    ...m,
+                    progress: 0,
+                    completed: false,
+                    claimed: false
+                }));
+                saveGame();
+            }
+        }
+
+        function updateMissionProgress(type, value = 1) {
+            let updated = false;
+
+            gameState.dailyMissions.forEach(mission => {
+                if (mission.completed || mission.type !== type) return;
+
+                if (type === 'merges') {
+                    mission.progress += value;
+                } else if (type === 'reach_level') {
+                    mission.progress = Math.max(mission.progress, value);
+                } else if (type === 'earn_coins') {
+                    mission.progress += value;
+                }
+
+                if (mission.progress >= mission.target && !mission.completed) {
+                    mission.completed = true;
+                    updated = true;
+                }
+            });
+
+            if (updated) {
+                renderMissions();
+                saveGame();
+            }
+        }
+
+        function claimMissionReward(missionId) {
+            const mission = gameState.dailyMissions.find(m => m.id === missionId);
+            if (!mission || !mission.completed || mission.claimed) return;
+
+            mission.claimed = true;
+            addCoins(mission.reward, 'mission');
+
+            createConfetti(window.innerWidth / 2, 100, 30);
+            showFloatingText(`+${mission.reward}`, window.innerWidth / 2, 150, 'coins');
+
+            renderMissions();
+            saveGame();
+        }
+
+        function renderMissions() {
+            const completed = gameState.dailyMissions.filter(m => m.claimed).length;
+            elements.missionsBadge.textContent = `${completed}/3`;
+
+            elements.missionsList.innerHTML = gameState.dailyMissions.map(mission => {
+                const progress = Math.min(mission.progress, mission.target);
+                const percent = (progress / mission.target) * 100;
+                const checkMark = mission.claimed ? '<span class="mission-check">&#10004;</span>' : '';
+
+                return `
+                    <div class="mission-item ${mission.claimed ? 'completed' : ''}"
+                         ${mission.completed && !mission.claimed ? `onclick="claimMissionReward('${mission.id}')"` : ''}>
+                        <div class="mission-text">
+                            ${checkMark} ${mission.description} (${progress}/${mission.target})
+                        </div>
+                        <div class="mission-reward">+${mission.reward} coins</div>
+                        <div class="mission-progress">
+                            <div class="mission-progress-bar" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleMissions() {
+            elements.missionsList.classList.toggle('collapsed');
+            elements.missionsToggle.classList.toggle('collapsed');
+        }
+
+        // ============================================
+        // ACHIEVEMENTS
+        // ============================================
+
+        function checkAchievements() {
+            const statsForCheck = {
+                totalMerges: gameState.totalMerges,
+                highestLevel: gameState.highestLevel,
+                totalCoinsEarned: gameState.totalCoinsEarned,
+                boardFilled: gameState.board.every(slot => slot !== null),
+                maxCombo: gameState.maxCombo
+            };
+
+            gameState.boardFilled = statsForCheck.boardFilled;
+
+            ACHIEVEMENTS.forEach(achievement => {
+                if (gameState.unlockedAchievements.includes(achievement.id)) return;
+
+                if (achievement.check(statsForCheck)) {
+                    unlockAchievement(achievement);
+                }
+            });
+        }
+
+        function unlockAchievement(achievement) {
+            gameState.unlockedAchievements.push(achievement.id);
+            addCoins(achievement.reward, 'achievement');
+
+            // Show achievement popup
+            elements.achievementPopupIcon.innerHTML = achievement.icon;
+            elements.achievementPopupName.textContent = achievement.name;
+            elements.achievementPopupReward.textContent = `+${achievement.reward} coins`;
+            elements.achievementPopup.classList.add('show');
+
+            createConfetti(window.innerWidth / 2, 100, 50);
+
+            setTimeout(() => {
+                elements.achievementPopup.classList.remove('show');
+            }, 3000);
+
+            renderAchievements();
+            saveGame();
+        }
+
+        function renderAchievements() {
+            const unlocked = gameState.unlockedAchievements.length;
+            elements.achievementsProgress.textContent = `${unlocked}/${ACHIEVEMENTS.length}`;
+
+            elements.achievementsGrid.innerHTML = ACHIEVEMENTS.map(achievement => {
+                const isUnlocked = gameState.unlockedAchievements.includes(achievement.id);
+                return `
+                    <div class="achievement-icon ${isUnlocked ? 'unlocked' : 'locked'}">
+                        ${achievement.icon}
+                        <div class="achievement-tooltip">
+                            <strong>${achievement.name}</strong><br>
+                            ${achievement.description}<br>
+                            <span style="color: var(--secondary)">+${achievement.reward} coins</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleAchievements() {
+            elements.achievementsGrid.classList.toggle('collapsed');
+        }
+
+        // ============================================
+        // COMBO SYSTEM
+        // ============================================
+
+        function triggerCombo() {
+            comboState.count++;
+            gameState.maxCombo = Math.max(gameState.maxCombo, comboState.count);
+
+            // Calculate combo time (increases with combo count)
+            const baseTime = 10000;
+            const bonusTime = Math.min(comboState.count * 1000, 10000);
+            comboState.maxTime = baseTime + bonusTime;
+            comboState.timeRemaining = comboState.maxTime;
+
+            // Clear existing timer
+            if (comboState.timer) {
+                clearInterval(comboState.timer);
+            }
+
+            // Update display
+            updateComboDisplay();
+            elements.comboDisplay.classList.add('active');
+
+            // Start countdown
+            comboState.timer = setInterval(() => {
+                comboState.timeRemaining -= 100;
+                updateComboTimerBar();
+
+                if (comboState.timeRemaining <= 0) {
+                    endCombo();
+                }
+            }, 100);
+        }
+
+        function updateComboDisplay() {
+            elements.comboCount.textContent = `x${comboState.count}`;
+
+            let bonus = 0;
+            if (comboState.count >= 4) bonus = 50;
+            else if (comboState.count >= 3) bonus = 25;
+            else if (comboState.count >= 2) bonus = 10;
+
+            elements.comboBonus.textContent = bonus > 0 ? `+${bonus}% Bonus` : '';
+        }
+
+        function updateComboTimerBar() {
+            const percent = (comboState.timeRemaining / comboState.maxTime) * 100;
+            elements.comboTimerBar.style.width = `${percent}%`;
+        }
+
+        function endCombo() {
+            if (comboState.timer) {
+                clearInterval(comboState.timer);
+                comboState.timer = null;
+            }
+            comboState.count = 0;
+            comboState.timeRemaining = 0;
+            elements.comboDisplay.classList.remove('active');
+        }
+
+        function getComboMultiplier() {
+            if (comboState.count >= 4) return 1.5;
+            if (comboState.count >= 3) return 1.25;
+            if (comboState.count >= 2) return 1.1;
+            return 1;
+        }
+
+        // ============================================
+        // PROGRESSION SYSTEM
+        // ============================================
+
+        function updatePlayerLevel() {
+            let newLevel = 1;
+            for (const threshold of LEVEL_THRESHOLDS) {
+                if (gameState.score >= threshold.scoreRequired) {
+                    newLevel = threshold.level;
+                }
+            }
+
+            if (newLevel > gameState.playerLevel) {
+                gameState.playerLevel = newLevel;
+                showFloatingText(`Level Up!`, window.innerWidth / 2, window.innerHeight / 2, 'combo');
+                createConfetti(window.innerWidth / 2, window.innerHeight / 2, 40);
+                saveGame();
+            }
+        }
+
+        function getUnlockedItemCount() {
+            const threshold = LEVEL_THRESHOLDS.find(t => t.level === gameState.playerLevel);
+            return threshold ? threshold.unlockedItems : 3;
+        }
+
+        function isItemUnlocked(level) {
+            return level <= getUnlockedItemCount();
+        }
+
+        // ============================================
+        // PASSIVE INCOME
+        // ============================================
+
+        function calculatePassiveIncome() {
+            let income = 0;
+            gameState.board.forEach(item => {
+                if (item && item.incomeRate) {
+                    income += item.incomeRate;
+                }
+            });
+            return income * powerUpState.incomeMultiplier;
+        }
+
+        function startPassiveIncome() {
+            setInterval(() => {
+                const income = calculatePassiveIncome();
+                if (income > 0) {
+                    addCoins(income, 'passive');
+                    showFloatingText(`+${income}`, 80, 120, 'income');
+                }
+            }, 5000); // Every 5 seconds
+        }
+
+        // ============================================
+        // BOARD RENDERING
+        // ============================================
+
+        function renderBoard() {
+            elements.gameBoard.innerHTML = '';
+
+            gameState.board.forEach((item, index) => {
+                const slot = document.createElement('div');
+                slot.className = 'game-slot';
+                slot.dataset.index = index;
+
+                if (item) {
+                    slot.classList.add('filled');
+                    if (item.level >= 5) {
+                        slot.classList.add('high-level');
+                    }
+
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'item';
+                    itemDiv.draggable = true;
+                    itemDiv.innerHTML = `
+                        <div class="item-icon">${item.icon}</div>
+                        <div class="item-level">Lv.${item.level}</div>
+                        ${item.incomeRate > 0 ? `<div class="item-income">+${item.incomeRate}/5s</div>` : ''}
+                    `;
+
+                    // Drag events
+                    itemDiv.addEventListener('dragstart', (e) => handleDragStart(e, index));
+                    itemDiv.addEventListener('dragend', handleDragEnd);
+
+                    // Touch events for mobile
+                    itemDiv.addEventListener('touchstart', (e) => handleTouchStart(e, index), { passive: false });
+                    itemDiv.addEventListener('touchmove', (e) => handleTouchMove(e), { passive: false });
+                    itemDiv.addEventListener('touchend', (e) => handleTouchEnd(e, index), { passive: false });
+
+                    slot.appendChild(itemDiv);
+                }
+
+                if (index === gameState.selectedSlot) {
+                    slot.classList.add('selected');
+                }
+
+                // Slot events
+                slot.addEventListener('click', () => selectSlot(index));
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('dragleave', handleDragLeave);
+                slot.addEventListener('drop', (e) => handleDrop(e, index));
+
+                elements.gameBoard.appendChild(slot);
+            });
+
+            updateIncomeDisplay();
+        }
+
+        function updateIncomeDisplay() {
+            const income = calculatePassiveIncome();
+            elements.incomeRate.textContent = `(+${income}/5s)`;
+        }
+
+        // ============================================
+        // DRAG & DROP
+        // ============================================
+
+        function handleDragStart(e, index) {
+            dragState.draggedSlot = index;
+            dragState.isDragging = true;
+            e.target.closest('.game-slot').classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            dragState.isDragging = false;
+            document.querySelectorAll('.game-slot').forEach(slot => {
+                slot.classList.remove('dragging', 'drag-over');
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, targetIndex) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+
+            if (dragState.draggedSlot === null || dragState.draggedSlot === targetIndex) {
+                dragState.draggedSlot = null;
+                return;
+            }
+
+            const sourceItem = gameState.board[dragState.draggedSlot];
+            const targetItem = gameState.board[targetIndex];
+
+            if (sourceItem && targetItem && sourceItem.level === targetItem.level) {
+                // Merge items
+                mergeItems(dragState.draggedSlot, targetIndex);
+            } else {
+                // Swap items
+                [gameState.board[dragState.draggedSlot], gameState.board[targetIndex]] =
+                [gameState.board[targetIndex], gameState.board[dragState.draggedSlot]];
+                renderBoard();
+            }
+
+            dragState.draggedSlot = null;
+        }
+
+        // Touch handling for mobile
+        let touchStartPos = null;
+        let touchedSlot = null;
+
+        function handleTouchStart(e, index) {
+            touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            touchedSlot = index;
+            dragState.draggedSlot = index;
+        }
+
+        function handleTouchMove(e) {
+            if (dragState.draggedSlot === null) return;
+            e.preventDefault();
+
+            const touch = e.touches[0];
+            const element = document.elementFromPoint(touch.clientX, touch.clientY);
+
+            document.querySelectorAll('.game-slot').forEach(slot => {
+                slot.classList.remove('drag-over');
+            });
+
+            if (element && element.closest('.game-slot')) {
+                element.closest('.game-slot').classList.add('drag-over');
+            }
+        }
+
+        function handleTouchEnd(e, index) {
+            if (dragState.draggedSlot === null) return;
+
+            const touch = e.changedTouches[0];
+            const element = document.elementFromPoint(touch.clientX, touch.clientY);
+
+            document.querySelectorAll('.game-slot').forEach(slot => {
+                slot.classList.remove('drag-over');
+            });
+
+            if (element && element.closest('.game-slot')) {
+                const targetIndex = parseInt(element.closest('.game-slot').dataset.index);
+
+                if (targetIndex !== dragState.draggedSlot) {
+                    const sourceItem = gameState.board[dragState.draggedSlot];
+                    const targetItem = gameState.board[targetIndex];
+
+                    if (sourceItem && targetItem && sourceItem.level === targetItem.level) {
+                        mergeItems(dragState.draggedSlot, targetIndex);
+                    } else {
+                        [gameState.board[dragState.draggedSlot], gameState.board[targetIndex]] =
+                        [gameState.board[targetIndex], gameState.board[dragState.draggedSlot]];
+                        renderBoard();
+                    }
+                }
+            }
+
+            dragState.draggedSlot = null;
+            touchedSlot = null;
+        }
+
+        // ============================================
+        // SLOT SELECTION
+        // ============================================
+
+        function selectSlot(index) {
+            if (gameState.board[index]) {
+                gameState.selectedSlot = (gameState.selectedSlot === index) ? null : index;
+                renderBoard();
+                updateButtonStates();
+            }
+        }
+
+        // ============================================
+        // MERGING
+        // ============================================
+
+        function mergeItems(fromIndex, toIndex) {
+            const item = gameState.board[fromIndex];
+            const nextLevel = item.level + 1;
+
+            // Check if next level exists and is unlocked
+            if (nextLevel > ITEMS.length) {
+                // Max level reached - just give bonus coins
+                addCoins(item.value * 3, 'merge');
+                gameState.board[fromIndex] = null;
+                gameState.totalMerges++;
+                updateMissionProgress('merges', 1);
+                triggerCombo();
+
+                // Particles and animation
+                const slot = document.querySelectorAll('.game-slot')[toIndex];
+                const rect = slot.getBoundingClientRect();
+                createMergeParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+                renderBoard();
+                updateStats();
+                checkAchievements();
+                saveGame();
+                return;
+            }
+
+            // Create merged item
+            const newItem = { ...ITEMS[nextLevel - 1] };
+            gameState.board[toIndex] = newItem;
+            gameState.board[fromIndex] = null;
+
+            // Calculate rewards with combo multiplier
+            const comboMultiplier = getComboMultiplier();
+            const coinReward = Math.floor(item.value * comboMultiplier);
+            const scoreReward = Math.floor(item.value * 2 * comboMultiplier);
+
+            // Update stats
+            addCoins(coinReward, 'merge');
+            addScore(scoreReward);
+            gameState.totalMerges++;
+            gameState.highestLevel = Math.max(gameState.highestLevel, nextLevel);
+
+            // Update missions
+            updateMissionProgress('merges', 1);
+            updateMissionProgress('reach_level', nextLevel);
+
+            // Trigger combo
+            triggerCombo();
+
+            // Animation and particles
+            const slot = document.querySelectorAll('.game-slot')[toIndex];
+            if (slot) {
+                slot.classList.add('merge-animation');
+                const rect = slot.getBoundingClientRect();
+                createMergeParticles(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+                setTimeout(() => {
+                    slot.classList.remove('merge-animation');
+                }, 500);
+            }
+
+            // Clear selection
+            gameState.selectedSlot = null;
+
+            renderBoard();
+            updateStats();
+            updatePlayerLevel();
+            checkAchievements();
+            saveGame();
+        }
+
+        // ============================================
+        // BUYING & SELLING
+        // ============================================
+
+        function buyItem() {
+            const cost = 50;
+            if (gameState.coins < cost) {
+                shakeElement(elements.buyBtn);
+                return;
+            }
+
+            const emptyIndex = gameState.board.findIndex(slot => slot === null);
+            if (emptyIndex === -1) {
+                shakeElement(elements.buyBtn);
+                return;
+            }
+
+            gameState.coins -= cost;
+            gameState.board[emptyIndex] = { ...ITEMS[0] };
+
+            const slot = document.querySelectorAll('.game-slot')[emptyIndex];
+            if (slot) {
+                slot.classList.add('bounce-in');
+                setTimeout(() => slot.classList.remove('bounce-in'), 500);
+            }
+
+            renderBoard();
+            updateStats();
+            checkAchievements();
+            saveGame();
+        }
+
+        function sellItem() {
+            if (gameState.selectedSlot === null || !gameState.board[gameState.selectedSlot]) {
+                shakeElement(elements.sellBtn);
+                return;
+            }
+
+            const item = gameState.board[gameState.selectedSlot];
+            const sellValue = Math.floor(item.value * 0.5);
+
+            addCoins(sellValue, 'sell');
+            gameState.board[gameState.selectedSlot] = null;
+            gameState.selectedSlot = null;
+
+            renderBoard();
+            updateStats();
+            saveGame();
+        }
+
+        // ============================================
+        // POWER-UPS
+        // ============================================
+
+        function useBomb() {
+            const cost = 100;
+            if (gameState.coins < cost) {
+                shakeElement(elements.bombBtn);
+                return;
+            }
+            if (gameState.selectedSlot === null || !gameState.board[gameState.selectedSlot]) {
+                shakeElement(elements.bombBtn);
+                return;
+            }
+
+            gameState.coins -= cost;
+
+            const slot = document.querySelectorAll('.game-slot')[gameState.selectedSlot];
+            if (slot) {
+                const rect = slot.getBoundingClientRect();
+                createExplosion(rect.left + rect.width / 2, rect.top + rect.height / 2);
+            }
+
+            gameState.board[gameState.selectedSlot] = null;
+            gameState.selectedSlot = null;
+
+            renderBoard();
+            updateStats();
+            saveGame();
+        }
+
+        function useShuffle() {
+            const cost = 100;
+            if (gameState.coins < cost) {
+                shakeElement(elements.shuffleBtn);
+                return;
+            }
+
+            const items = gameState.board.filter(item => item !== null);
+            if (items.length < 2) {
+                shakeElement(elements.shuffleBtn);
+                return;
+            }
+
+            gameState.coins -= cost;
+
+            // Fisher-Yates shuffle
+            for (let i = items.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [items[i], items[j]] = [items[j], items[i]];
+            }
+
+            // Clear board and place shuffled items
+            gameState.board.fill(null);
+            items.forEach((item, i) => {
+                gameState.board[i] = item;
+            });
+
+            gameState.selectedSlot = null;
+
+            renderBoard();
+            updateStats();
+            saveGame();
+        }
+
+        function useAutoMerge() {
+            const cost = 300;
+            if (gameState.coins < cost || powerUpState.autoMergeActive) {
+                shakeElement(elements.autoMergeBtn);
+                return;
+            }
+
+            gameState.coins -= cost;
+            powerUpState.autoMergeActive = true;
+
+            // Add active indicator
+            const indicator = document.createElement('div');
+            indicator.className = 'power-active';
+            indicator.id = 'autoMergeIndicator';
+            elements.autoMergeBtn.style.position = 'relative';
+            elements.autoMergeBtn.appendChild(indicator);
+
+            // Run auto-merge for 30 seconds
+            let timeLeft = 30;
+
+            const autoMergeLoop = () => {
+                if (!powerUpState.autoMergeActive) return;
+                performAutoMerge();
+            };
+
+            powerUpState.autoMergeTimer = setInterval(autoMergeLoop, 500);
+
+            setTimeout(() => {
+                powerUpState.autoMergeActive = false;
+                if (powerUpState.autoMergeTimer) {
+                    clearInterval(powerUpState.autoMergeTimer);
+                }
+                const ind = document.getElementById('autoMergeIndicator');
+                if (ind) ind.remove();
+                updateButtonStates();
+            }, 30000);
+
+            updateStats();
+            saveGame();
+        }
+
+        function performAutoMerge() {
+            // Find all mergeable pairs
+            const items = [];
+            gameState.board.forEach((item, index) => {
+                if (item) items.push({ item, index });
+            });
+
+            // Group by level
+            const byLevel = {};
+            items.forEach(({ item, index }) => {
+                if (!byLevel[item.level]) byLevel[item.level] = [];
+                byLevel[item.level].push(index);
+            });
+
+            // Merge first available pair
+            for (const level in byLevel) {
+                if (byLevel[level].length >= 2) {
+                    const [from, to] = byLevel[level];
+                    mergeItems(from, to);
+                    return;
+                }
+            }
+        }
+
+        function useIncomeBoost() {
+            const cost = 250;
+            if (gameState.coins < cost || powerUpState.incomeBoostActive) {
+                shakeElement(elements.boostBtn);
+                return;
+            }
+
+            gameState.coins -= cost;
+            powerUpState.incomeBoostActive = true;
+            powerUpState.incomeMultiplier = 2;
+
+            // Add active indicator
+            const indicator = document.createElement('div');
+            indicator.className = 'power-active';
+            indicator.id = 'boostIndicator';
+            elements.boostBtn.style.position = 'relative';
+            elements.boostBtn.appendChild(indicator);
+
+            updateIncomeDisplay();
+
+            setTimeout(() => {
+                powerUpState.incomeBoostActive = false;
+                powerUpState.incomeMultiplier = 1;
+                const ind = document.getElementById('boostIndicator');
+                if (ind) ind.remove();
+                updateIncomeDisplay();
+                updateButtonStates();
+            }, 60000);
+
+            updateStats();
+            saveGame();
+        }
+
+        // ============================================
+        // COINS & SCORE
+        // ============================================
+
+        function addCoins(amount, source = 'other') {
+            gameState.coins += amount;
+            gameState.totalCoinsEarned += amount;
+
+            if (source !== 'passive') {
+                updateMissionProgress('earn_coins', amount);
+            }
+
+            updateStats();
+        }
+
+        function addScore(amount) {
+            gameState.score += amount;
+            updateStats();
+        }
+
+        // ============================================
+        // UI UPDATES
+        // ============================================
+
+        function updateStats() {
+            elements.coinsValue.textContent = formatNumber(gameState.coins);
+            elements.scoreValue.textContent = formatNumber(gameState.score);
+            elements.levelValue.textContent = gameState.playerLevel;
+            updateButtonStates();
+        }
+
+        function updateButtonStates() {
+            // Buy button
+            elements.buyBtn.disabled = gameState.coins < 50 || !gameState.board.includes(null);
+
+            // Sell button
+            elements.sellBtn.disabled = gameState.selectedSlot === null || !gameState.board[gameState.selectedSlot];
+
+            // Power-ups
+            elements.bombBtn.disabled = gameState.coins < 100 || gameState.selectedSlot === null || !gameState.board[gameState.selectedSlot];
+            elements.shuffleBtn.disabled = gameState.coins < 100 || gameState.board.filter(i => i).length < 2;
+            elements.autoMergeBtn.disabled = gameState.coins < 300 || powerUpState.autoMergeActive;
+            elements.boostBtn.disabled = gameState.coins < 250 || powerUpState.incomeBoostActive;
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        // ============================================
+        // SOUND
+        // ============================================
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            elements.soundBtn.innerHTML = gameState.soundEnabled ? '&#128266;' : '&#128263;';
+            saveGame();
+        }
+
+        // ============================================
+        // AD SIMULATION
+        // ============================================
+
+        function watchAd() {
+            // Simulate watching an ad
+            elements.watchAdBtn.disabled = true;
+            elements.watchAdBtn.textContent = 'Watching...';
+
+            setTimeout(() => {
+                addCoins(200, 'ad');
+                showFloatingText('+200', window.innerWidth / 2, 300, 'coins');
+                createConfetti(window.innerWidth / 2, 300, 20);
+
+                elements.watchAdBtn.textContent = 'Watch Ad (+200 coins)';
+                elements.watchAdBtn.disabled = false;
+            }, 2000);
+        }
+
+        // ============================================
+        // VISUAL EFFECTS
+        // ============================================
+
+        function showFloatingText(text, x, y, type = 'coins') {
+            const el = document.createElement('div');
+            el.className = `floating-text ${type}`;
+            el.textContent = text;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            el.style.fontSize = type === 'combo' ? '1.5rem' : '1rem';
+
+            document.body.appendChild(el);
+
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function createMergeParticles(x, y) {
+            const colors = ['#F59E0B', '#7C3AED', '#10B981', '#FBBF24', '#A78BFA'];
+            const particles = 15;
+
+            for (let i = 0; i < particles; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle particle-sparkle';
+                particle.style.left = `${x}px`;
+                particle.style.top = `${y}px`;
+                particle.style.fontSize = `${Math.random() * 10 + 10}px`;
+                particle.innerHTML = '&#10022;';
+                particle.style.color = colors[Math.floor(Math.random() * colors.length)];
+
+                const angle = (Math.PI * 2 / particles) * i;
+                const distance = Math.random() * 50 + 30;
+                const endX = Math.cos(angle) * distance;
+                const endY = Math.sin(angle) * distance;
+
+                particle.style.setProperty('--end-x', `${endX}px`);
+                particle.style.setProperty('--end-y', `${endY}px`);
+                particle.style.transform = `translate(${endX}px, ${endY}px)`;
+
+                elements.particleContainer.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 600);
+            }
+        }
+
+        function createExplosion(x, y) {
+            const particles = 20;
+
+            for (let i = 0; i < particles; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${x}px`;
+                particle.style.top = `${y}px`;
+                particle.innerHTML = '&#128165;';
+                particle.style.fontSize = `${Math.random() * 15 + 10}px`;
+
+                const angle = (Math.PI * 2 / particles) * i;
+                const distance = Math.random() * 80 + 40;
+                const endX = Math.cos(angle) * distance;
+                const endY = Math.sin(angle) * distance;
+
+                particle.animate([
+                    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+                    { transform: `translate(${endX}px, ${endY}px) scale(0)`, opacity: 0 }
+                ], {
+                    duration: 500,
+                    easing: 'ease-out'
+                });
+
+                elements.particleContainer.appendChild(particle);
+
+                setTimeout(() => particle.remove(), 500);
+            }
+        }
+
+        function createConfetti(x, y, count = 30) {
+            const colors = ['#F59E0B', '#7C3AED', '#10B981', '#EF4444', '#3B82F6', '#EC4899'];
+            const shapes = ['&#9632;', '&#9679;', '&#9733;'];
+
+            for (let i = 0; i < Math.min(count, 50); i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'particle confetti';
+                confetti.innerHTML = shapes[Math.floor(Math.random() * shapes.length)];
+                confetti.style.left = `${x + (Math.random() - 0.5) * 100}px`;
+                confetti.style.top = `${y}px`;
+                confetti.style.color = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.fontSize = `${Math.random() * 10 + 8}px`;
+                confetti.style.animationDuration = `${Math.random() * 0.5 + 1}s`;
+
+                elements.particleContainer.appendChild(confetti);
+
+                setTimeout(() => confetti.remove(), 1500);
+            }
+        }
+
+        function shakeElement(el) {
+            el.classList.add('shake');
+            setTimeout(() => el.classList.remove('shake'), 500);
+        }
+
+        // ============================================
+        // START GAME
+        // ============================================
+
+        // Wait for DOM to be ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
