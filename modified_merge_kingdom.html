@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>👑 Merge Kingdom</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /*
+         * Global variables for colours and dimensions. These allow the overall
+         * look and feel of the game to be tuned in one place. The default
+         * palette mixes soft pastels with a strong primary accent. The dark
+         * theme overrides these in the dark-theme section below.
+         */
+        :root {
+            --bg-color: #f5f6fa;
+            --primary: #6c5ce7;
+            --secondary: #a29bfe;
+            --accent: #fdcb6e;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --stat-gradient: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            --btn-buy-bg: linear-gradient(135deg, #74b9ff 0%, var(--primary) 100%);
+            --btn-sell-bg: linear-gradient(135deg, #55efc4 0%, #81ecec 100%);
+            --btn-bomb-bg: linear-gradient(135deg, #ff7675 0%, #fd79a8 100%);
+            --btn-upgrade-bg: linear-gradient(135deg, #81ecec 0%, #74b9ff 100%);
+            --btn-shuffle-bg: linear-gradient(135deg, #fdcb6e 0%, #ffeaa7 100%);
+            --board-bg: linear-gradient(135deg, #f2f4fb 0%, #dde3f8 100%);
+            --info-gradient: linear-gradient(135deg, #e9f3fc 0%, #fdf2f8 100%);
+            --daily-gradient: linear-gradient(135deg, #fef9d7 0%, #f9e3cf 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            /* Allow vertical scrolling to reveal the full UI (shop, settings) */
+            overflow-x: hidden;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .game-container {
+            width: 95%;
+            max-width: 500px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            color: var(--primary);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: var(--stat-gradient);
+            padding: 15px 20px;
+            border-radius: 15px;
+            color: #ffffff;
+            font-weight: bold;
+            flex: 1;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            opacity: 0.9;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            margin-top: 5px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            background: var(--board-bg);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            min-height: 400px;
+        }
+
+        .game-slot {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 10px;
+            border: 2px dashed rgba(108, 92, 231, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .game-slot:hover {
+            background: rgba(255, 255, 255, 0.7);
+            transform: scale(1.05);
+        }
+
+        .game-slot.filled {
+            background: var(--card-bg);
+            border: 3px solid var(--primary);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .game-slot.dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+
+        .game-slot.drag-over {
+            background: rgba(255, 215, 0, 0.3);
+            border-color: gold;
+        }
+
+        .item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+            user-select: none;
+        }
+
+        .item:active {
+            cursor: grabbing;
+        }
+
+        .item-icon {
+            font-size: 2em;
+        }
+
+        .item-level {
+            font-size: 0.5em;
+            color: var(--primary);
+            font-weight: bold;
+            margin-top: 2px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* Additional controls for power-ups */
+        .power-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* Power-up buttons with distinct gradients */
+        .btn-bomb {
+            background: var(--btn-bomb-bg);
+        }
+        .btn-upgrade {
+            background: var(--btn-upgrade-bg);
+        }
+        .btn-shuffle {
+            background: var(--btn-shuffle-bg);
+        }
+
+        /* Daily challenge display */
+        .daily-box {
+            background: var(--daily-gradient);
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 0.8em;
+            color: var(--text-color);
+            display: none;
+        }
+
+        /* Theme selection */
+        .theme-select {
+            margin-top: 10px;
+            font-size: 0.8em;
+            color: #333;
+        }
+        .theme-select select {
+            margin-left: 5px;
+            padding: 3px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        /* Dark theme overrides */
+        body.dark-theme {
+            background: #1e1e2f;
+            color: #f1f1f1;
+        }
+        body.dark-theme .game-container {
+            background: rgba(32, 32, 48, 0.95);
+            color: inherit;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+        body.dark-theme .game-board {
+            background: linear-gradient(135deg, #2a2a40 0%, #1c1c30 100%);
+        }
+        body.dark-theme .stat-box {
+            background: linear-gradient(135deg, #2f2f55 0%, #3e4379 100%);
+            color: #ffffff;
+        }
+        body.dark-theme .info-box {
+            background: linear-gradient(135deg, #2f2f45 0%, #383c66 100%);
+            color: #e0e0f0;
+        }
+        body.dark-theme .daily-box {
+            background: linear-gradient(135deg, #36364d 0%, #2b2f4c 100%);
+            color: #e0e0f0;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-buy {
+            background: var(--btn-buy-bg);
+        }
+
+        .btn-buy:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-sell {
+            background: var(--btn-sell-bg);
+        }
+
+        .btn-sell:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .merge-animation {
+            animation: mergeEffect 0.5s ease;
+        }
+
+        @keyframes mergeEffect {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3) rotate(10deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        .coin-animation {
+            animation: coinPop 0.5s ease;
+        }
+
+        @keyframes coinPop {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0); }
+        }
+
+        .info-box {
+            background: var(--info-gradient);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: var(--text-color);
+        }
+
+        .level-display {
+            font-size: 0.7em;
+            background: rgba(118, 75, 162, 0.2);
+            padding: 2px 8px;
+            border-radius: 5px;
+            margin-top: 3px;
+        }
+
+        /* Ad placeholder */
+        .ad-banner {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 10px;
+            text-align: center;
+            border-radius: 10px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+            border: 2px dashed #ff9a76;
+        }
+
+        /* Shop modal overlay */
+        .shop-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .shop-modal {
+            background: #fff;
+            border-radius: 15px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow-y: auto;
+            max-height: 80vh;
+        }
+        .shop-modal h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #764ba2;
+        }
+        .skin-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f9f4fd;
+            border: 1px solid #e5d8f2;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .skin-preview {
+            width: 40px;
+            height: 40px;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+        .skin-info {
+            flex: 1;
+        }
+        .skin-name {
+            font-weight: bold;
+            color: #333;
+        }
+        .skin-price {
+            font-size: 0.8em;
+            color: #888;
+        }
+        .skin-actions button {
+            margin-left: 5px;
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.8em;
+            cursor: pointer;
+        }
+        .btn-buy-skin {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .btn-select-skin {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        .btn-close-shop {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+            padding: 8px;
+        }
+
+        /* Skin themes */
+        /* Galaxy skin */
+        .galaxy-skin {
+            background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%) !important;
+        }
+        .galaxy-board {
+            background: linear-gradient(135deg, #1c92d2 0%, #f2fcfe 100%) !important;
+        }
+        /* Candy skin */
+        .candy-skin {
+            background: linear-gradient(135deg, #fcb69f 0%, #ffecd2 100%) !important;
+        }
+        .candy-board {
+            background: linear-gradient(135deg, #fad0c4 0%, #ffd1ff 100%) !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>👑 Merge Kingdom</h1>
+        </div>
+
+        <!-- Stats section now also shows passive income per second -->
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">💰 Coins</div>
+                <div class="stat-value" id="coins">100</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">🏆 Score</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">⏱️ Passive</div>
+                <div class="stat-value" id="passive">0/s</div>
+            </div>
+        </div>
+
+        <div class="game-board" id="gameBoard"></div>
+
+        <div class="controls">
+            <button class="btn btn-buy" id="buyBtn">🛒 Buy Item (50💰)</button>
+            <button class="btn btn-sell" id="sellBtn">💵 Sell Selected</button>
+        </div>
+
+        <!-- Power-up controls -->
+        <div class="power-controls">
+            <button class="btn btn-bomb" id="bombBtn">💣 Bomb (100💰)</button>
+            <button class="btn btn-upgrade" id="upgradeBtn">✨ Upgrade (75💰)</button>
+            <button class="btn btn-shuffle" id="shuffleBtn">🔀 Shuffle (100💰)</button>
+        </div>
+
+        <div class="info-box">
+            <strong>How to Play:</strong><br>
+            Drag & drop same items to merge! 🎯<br>
+            Higher levels = More coins! 💎
+        </div>
+
+        <!-- Daily challenge display -->
+        <div class="daily-box" id="dailyBox"></div>
+
+        <!-- Theme selector -->
+        <div class="theme-select">
+            Theme:
+            <select id="themeSelect">
+                <option value="default">Default</option>
+                <option value="dark">Dark</option>
+            </select>
+        </div>
+
+        <div class="ad-banner">
+            📺 Watch Ad for 2x Coins Boost! (Coming Soon)
+        </div>
+
+        <!-- Shop button -->
+        <div style="text-align:center; margin-top:10px;">
+            <button class="btn btn-buy" id="openShopBtn" style="width:100%;">🛍️ Open Shop</button>
+        </div>
+    </div>
+
+    <!-- Shop Modal Overlay -->
+    <div class="shop-overlay" id="shopOverlay">
+        <div class="shop-modal">
+            <h2>🛍️ Skin Shop</h2>
+            <div id="shopItems"></div>
+            <button class="btn-close-shop" id="closeShopBtn">Close Shop</button>
+        </div>
+    </div>
+
+    <script>
+        // Game data
+        // Each item now optionally has a passiveIncome property. Items of level 8 and above generate coins every second.
+        const ITEMS = [
+            { icon: '🏕️', name: 'Tent', level: 1, value: 10 },
+            { icon: '🏠', name: 'House', level: 2, value: 25 },
+            { icon: '🏰', name: 'Castle', level: 3, value: 60 },
+            { icon: '👑', name: 'Palace', level: 4, value: 150 },
+            { icon: '🌟', name: 'Wonder', level: 5, value: 400 },
+            { icon: '💎', name: 'Crystal Palace', level: 6, value: 1000 },
+            { icon: '🔮', name: 'Magic Kingdom', level: 7, value: 2500 },
+            // Level 8 generates a small passive income each second
+            { icon: '⭐', name: 'Star Empire', level: 8, value: 6000, passiveIncome: 5 },
+            // Level 9 is a new ultimate item that yields a larger passive income
+            { icon: '🌌', name: 'Universe', level: 9, value: 15000, passiveIncome: 10 },
+        ];
+
+        let coins = 100;
+        let score = 0;
+        // Start with a 4x4 board; boardSize determines number of rows and columns
+        let boardSize = 4;
+        let board = Array(boardSize * boardSize).fill(null);
+        let selectedSlot = null;
+        let draggedSlot = null;
+        // Current passive income per second
+        let passiveIncome = 0;
+
+        // Merge and sell counters for achievements and challenges
+        let mergesTotal = 0;
+        let mergesSinceSell = 0;
+        let sellsTotal = 0;
+
+        // Daily challenge and achievements state
+        let dailyChallenge = null;
+        let achievements = {};
+
+        // Define possible daily challenges
+        const DAILY_CHALLENGES = [
+            { type: 'merge', level: 5, target: 3, reward: { coins: 500 }, description: 'Build 3 Lv.5 items' },
+            { type: 'merge', level: 6, target: 2, reward: { coins: 800 }, description: 'Build 2 Lv.6 items' },
+            { type: 'merge', level: 7, target: 1, reward: { coins: 1200 }, description: 'Build 1 Lv.7 item' }
+        ];
+
+        // Define achievements
+        const ACHIEVEMENT_LIST = [
+            { id: 'level9', description: 'Reach Universe (Level 9)', check: () => mergesTotalLevel9 > 0, reward: { coins: 2000 } },
+            { id: 'merge100', description: 'Perform 100 merges', check: () => mergesTotal >= 100, reward: { coins: 1000 } },
+            { id: 'noSell10', description: 'Merge 10 items without selling', check: () => mergesSinceSell >= 10, reward: { coins: 500 } }
+        ];
+
+        // Track if a level9 item has been created for achievements
+        let mergesTotalLevel9 = 0;
+
+        // Initialize game
+        function init() {
+            // Initial render and stats update
+            renderBoard();
+            updateStats();
+
+            // Load persistent state: daily challenge, achievements, theme and skins
+            loadDailyChallenge();
+            loadAchievements();
+            loadTheme();
+            loadSkins();
+            updateDailyUI();
+            updatePowerButtons();
+
+            // Start passive income loop: add coins every second based on current passive income
+            setInterval(() => {
+                if (passiveIncome > 0) {
+                    coins += passiveIncome;
+                    updateStats();
+                }
+            }, 1000);
+
+            // Attach event listeners
+            document.getElementById('buyBtn').addEventListener('click', buyItem);
+            document.getElementById('sellBtn').addEventListener('click', sellItem);
+            document.getElementById('bombBtn').addEventListener('click', useBomb);
+            document.getElementById('upgradeBtn').addEventListener('click', useUpgrade);
+            document.getElementById('shuffleBtn').addEventListener('click', useShuffle);
+            document.getElementById('themeSelect').addEventListener('change', (e) => {
+                setTheme(e.target.value);
+            });
+            document.getElementById('openShopBtn').addEventListener('click', openShop);
+            document.getElementById('closeShopBtn').addEventListener('click', closeShop);
+        }
+
+        function renderBoard() {
+            const gameBoard = document.getElementById('gameBoard');
+            gameBoard.innerHTML = '';
+            // Update grid columns based on board size
+            gameBoard.style.gridTemplateColumns = `repeat(${boardSize}, 1fr)`;
+
+            board.forEach((item, index) => {
+                const slot = document.createElement('div');
+                slot.className = 'game-slot';
+                slot.dataset.index = index;
+
+                if (item) {
+                    slot.classList.add('filled');
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'item';
+                    if (item.type === 'chest') {
+                        // Chest cannot be dragged; show label "Chest"
+                        itemDiv.draggable = false;
+                        itemDiv.innerHTML = `
+                            <div class="item-icon">${item.icon}</div>
+                            <div class="level-display">Chest</div>
+                        `;
+                    } else {
+                        itemDiv.draggable = true;
+                        itemDiv.innerHTML = `
+                            <div class="item-icon">${item.icon}</div>
+                            <div class="level-display">Lv.${item.level}</div>
+                        `;
+                        
+                        itemDiv.addEventListener('dragstart', handleDragStart);
+                        itemDiv.addEventListener('dragend', handleDragEnd);
+                    }
+                    
+                    slot.appendChild(itemDiv);
+                }
+
+                slot.addEventListener('click', () => selectSlot(index));
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('drop', handleDrop);
+
+                gameBoard.appendChild(slot);
+            });
+            // After rendering, recalculate passive income
+            recalcPassiveIncome();
+        }
+
+        // Calculate total passive income based on items on the board
+        function recalcPassiveIncome() {
+            let total = 0;
+            board.forEach(item => {
+                if (item && item.passiveIncome) {
+                    total += item.passiveIncome;
+                }
+            });
+            passiveIncome = total;
+            // Update stat display for passive income
+            const passiveElem = document.getElementById('passive');
+            passiveElem.textContent = passiveIncome + '/s';
+        }
+
+        function selectSlot(index) {
+            const slotItem = board[index];
+            if (!slotItem) return;
+            // If this slot is a chest, open it
+            if (slotItem.type === 'chest') {
+                openChest(index);
+                selectedSlot = null;
+                return;
+            }
+            selectedSlot = index;
+            renderBoard();
+            document.querySelectorAll('.game-slot')[index].style.border = '3px solid gold';
+            updatePowerButtons();
+        }
+
+        function handleDragStart(e) {
+            draggedSlot = parseInt(e.target.closest('.game-slot').dataset.index);
+            e.target.closest('.game-slot').classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.closest('.game-slot').classList.remove('dragging');
+            document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const targetIndex = parseInt(e.currentTarget.dataset.index);
+            e.currentTarget.classList.remove('drag-over');
+
+            if (draggedSlot === null) return;
+
+            const draggedItem = board[draggedSlot];
+            const targetItem = board[targetIndex];
+
+            // Merge if same level
+            if (targetItem && draggedItem && targetItem.level === draggedItem.level) {
+                mergeItems(draggedSlot, targetIndex);
+            } 
+            // Swap if different
+            else if (draggedSlot !== targetIndex) {
+                [board[draggedSlot], board[targetIndex]] = [board[targetIndex], board[draggedSlot]];
+                renderBoard();
+            }
+
+            draggedSlot = null;
+        }
+
+        function mergeItems(from, to) {
+            const item = board[from];
+            const nextLevel = item.level + 1;
+
+            // Only merge if the next level exists in ITEMS
+            if (nextLevel <= ITEMS.length) {
+                // Track merge statistics for achievements
+                mergesTotal++;
+                mergesSinceSell++;
+
+                // Create the next level item from the ITEMS array (levels start at index 0)
+                board[to] = { ...ITEMS[nextLevel - 1] };
+                board[from] = null;
+
+                // Update score and coins
+                score += item.value * 2;
+                coins += item.value;
+
+                // If next level is Universe (level 9), track for achievement and expand board
+                if (nextLevel >= 9) {
+                    mergesTotalLevel9++;
+                }
+
+                updateStats();
+                renderBoard();
+
+                // Animation
+                setTimeout(() => {
+                    const slots = document.querySelectorAll('.game-slot');
+                    slots[to].classList.add('merge-animation');
+                    setTimeout(() => slots[to].classList.remove('merge-animation'), 500);
+                }, 50);
+
+                // If we created the ultimate item (max level), expand the board
+                if (nextLevel === ITEMS.length) {
+                    expandBoard();
+                }
+
+                // Update daily challenge progress and achievements
+                updateDailyProgress(nextLevel);
+                checkAchievements(nextLevel);
+
+                // Randomly spawn a chest
+                maybeSpawnChest();
+            }
+        }
+
+        // Expand the game board when high level items are created
+        function expandBoard() {
+            // Limit maximum board size to avoid excessive expansion
+            if (boardSize >= 6) return;
+            boardSize += 1;
+            const newSize = boardSize * boardSize;
+            // Extend the board array with empty slots
+            while (board.length < newSize) {
+                board.push(null);
+            }
+            renderBoard();
+        }
+
+        function buyItem() {
+            const cost = 50;
+            if (coins < cost) {
+                alert('Not enough coins! 💰');
+                return;
+            }
+
+            const emptyIndex = board.findIndex(slot => slot === null);
+            if (emptyIndex === -1) {
+                alert('Board is full! Merge or sell items first! 🎯');
+                return;
+            }
+
+            coins -= cost;
+            board[emptyIndex] = { ...ITEMS[0] };
+            updateStats();
+            renderBoard();
+
+            // Random chest spawn chance after buying
+            maybeSpawnChest();
+
+            // Coin animation
+            const coinElement = document.getElementById('coins');
+            coinElement.classList.add('coin-animation');
+            setTimeout(() => coinElement.classList.remove('coin-animation'), 500);
+        }
+
+        function sellItem() {
+            if (selectedSlot === null || !board[selectedSlot]) {
+                alert('Select an item to sell! 👆');
+                return;
+            }
+
+            const item = board[selectedSlot];
+            coins += item.value;
+            score += Math.floor(item.value / 2);
+            board[selectedSlot] = null;
+            selectedSlot = null;
+            sellsTotal++;
+            mergesSinceSell = 0; // reset streak for no-sell achievement
+
+            updateStats();
+            renderBoard();
+
+            // Coin animation
+            const coinElement = document.getElementById('coins');
+            coinElement.classList.add('coin-animation');
+            setTimeout(() => coinElement.classList.remove('coin-animation'), 500);
+        }
+
+        function updateStats() {
+            document.getElementById('coins').textContent = coins;
+            document.getElementById('score').textContent = score;
+            // Recalculate passive income display in case it changed
+            recalcPassiveIncome();
+            // Disable buy button if not enough coins
+            document.getElementById('buyBtn').disabled = coins < 50;
+            updatePowerButtons();
+        }
+
+
+        /*
+         * -------------------- Phase 2 Additions --------------------
+         * The following functions implement power-ups, random events,
+         * daily challenges, achievements and theme selection.
+         */
+
+        // Load or create today's daily challenge
+        function loadDailyChallenge() {
+            try {
+                const stored = JSON.parse(localStorage.getItem('mk_daily') || '{}');
+                const today = new Date().toISOString().split('T')[0];
+                if (stored.date === today) {
+                    dailyChallenge = stored;
+                } else {
+                    // Pick a random challenge
+                    const rand = DAILY_CHALLENGES[Math.floor(Math.random() * DAILY_CHALLENGES.length)];
+                    dailyChallenge = {
+                        date: today,
+                        type: rand.type,
+                        level: rand.level,
+                        target: rand.target,
+                        reward: rand.reward,
+                        description: rand.description,
+                        progress: 0,
+                        completed: false
+                    };
+                    localStorage.setItem('mk_daily', JSON.stringify(dailyChallenge));
+                }
+            } catch (e) {
+                dailyChallenge = null;
+            }
+        }
+
+        // Display daily challenge in the UI
+        function updateDailyUI() {
+            const box = document.getElementById('dailyBox');
+            if (!dailyChallenge || dailyChallenge.completed) {
+                box.style.display = 'none';
+                return;
+            }
+            box.style.display = 'block';
+            box.innerHTML = `Daily Challenge: ${dailyChallenge.description} (${dailyChallenge.progress}/${dailyChallenge.target}) - Reward: ${dailyChallenge.reward.coins}💰`;
+        }
+
+        // Update daily challenge progress after a merge to a specific level
+        function updateDailyProgress(level) {
+            if (!dailyChallenge || dailyChallenge.completed) return;
+            if (dailyChallenge.type === 'merge' && level === dailyChallenge.level) {
+                dailyChallenge.progress++;
+                if (dailyChallenge.progress >= dailyChallenge.target) {
+                    dailyChallenge.completed = true;
+                    coins += dailyChallenge.reward.coins;
+                    alert('Daily Challenge completed! You earned ' + dailyChallenge.reward.coins + ' coins');
+                    updateStats();
+                }
+                localStorage.setItem('mk_daily', JSON.stringify(dailyChallenge));
+                updateDailyUI();
+            }
+        }
+
+        // Load achievements from localStorage
+        function loadAchievements() {
+            try {
+                const stored = JSON.parse(localStorage.getItem('mk_achievements') || '{}');
+                achievements = stored || {};
+            } catch (e) {
+                achievements = {};
+            }
+        }
+
+        // Save achievements to localStorage
+        function saveAchievements() {
+            localStorage.setItem('mk_achievements', JSON.stringify(achievements));
+        }
+
+        // Check achievements after each merge or sell
+        function checkAchievements(level) {
+            for (let ach of ACHIEVEMENT_LIST) {
+                if (!achievements[ach.id]) {
+                    let conditionMet = false;
+                    if (ach.id === 'level9') {
+                        conditionMet = (level >= 9);
+                    } else if (ach.id === 'merge100') {
+                        conditionMet = (mergesTotal >= 100);
+                    } else if (ach.id === 'noSell10') {
+                        conditionMet = (mergesSinceSell >= 10);
+                    }
+                    if (conditionMet) {
+                        achievements[ach.id] = true;
+                        if (ach.reward && ach.reward.coins) {
+                            coins += ach.reward.coins;
+                        }
+                        saveAchievements();
+                        updateStats();
+                        alert('Achievement unlocked: ' + ach.description + ' + ' + (ach.reward.coins || 0) + ' coins!');
+                    }
+                }
+            }
+        }
+
+        // Randomly spawn a chest with a reward
+        function maybeSpawnChest() {
+            // 8% chance to spawn a chest if there is an empty slot
+            const spawnChance = 0.08;
+            if (Math.random() < spawnChance && board.some(slot => slot === null)) {
+                const emptyIndex = board.findIndex(slot => slot === null);
+                const rewards = [
+                    { type: 'coins', amount: 200 },
+                    { type: 'coins', amount: 300 },
+                    { type: 'item', level: 4 }
+                ];
+                const reward = rewards[Math.floor(Math.random() * rewards.length)];
+                board[emptyIndex] = { type: 'chest', icon: '🎁', reward: reward };
+                renderBoard();
+            }
+        }
+
+        // Open a chest and give its reward
+        function openChest(index) {
+            const chest = board[index];
+            if (!chest || chest.type !== 'chest') return;
+            const reward = chest.reward;
+            let message = '';
+            if (reward.type === 'coins') {
+                coins += reward.amount;
+                message = 'You found ' + reward.amount + ' coins!';
+                board[index] = null;
+            } else if (reward.type === 'item') {
+                // Place the item at the chest location
+                board[index] = { ...ITEMS[reward.level - 1] };
+                message = 'You found a Lv.' + reward.level + ' item!';
+            } else {
+                // Default: remove chest
+                board[index] = null;
+            }
+            alert(message);
+            updateStats();
+            renderBoard();
+        }
+
+        // Power-up: Bomb - destroys selected item
+        function useBomb() {
+            const cost = 100;
+            if (coins < cost) {
+                alert('Not enough coins!');
+                return;
+            }
+            if (selectedSlot === null || !board[selectedSlot] || board[selectedSlot].type === 'chest') {
+                alert('Select an item to bomb!');
+                return;
+            }
+            coins -= cost;
+            board[selectedSlot] = null;
+            selectedSlot = null;
+            updateStats();
+            renderBoard();
+        }
+
+        // Power-up: Upgrade - upgrades selected item by one level
+        function useUpgrade() {
+            const cost = 75;
+            if (coins < cost) {
+                alert('Not enough coins!');
+                return;
+            }
+            if (selectedSlot === null || !board[selectedSlot] || board[selectedSlot].type === 'chest') {
+                alert('Select an item to upgrade!');
+                return;
+            }
+            const item = board[selectedSlot];
+            const nextLevel = item.level + 1;
+            if (nextLevel > ITEMS.length) {
+                alert('This item is already max level!');
+                return;
+            }
+            coins -= cost;
+            board[selectedSlot] = { ...ITEMS[nextLevel - 1] };
+            // Optional: give score boost for upgrade
+            updateStats();
+            renderBoard();
+        }
+
+        // Power-up: Shuffle - randomly shuffle all items on the board
+        function useShuffle() {
+            const cost = 100;
+            if (coins < cost) {
+                alert('Not enough coins!');
+                return;
+            }
+            // Shuffle only if there are at least two items
+            const items = board.filter(slot => slot !== null);
+            if (items.length < 2) {
+                alert('Nothing to shuffle!');
+                return;
+            }
+            coins -= cost;
+            // Perform a simple Fisher-Yates shuffle on items
+            for (let i = items.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [items[i], items[j]] = [items[j], items[i]];
+            }
+            // Clear board and place shuffled items sequentially
+            board.fill(null);
+            for (let i = 0; i < items.length; i++) {
+                board[i] = items[i];
+            }
+            selectedSlot = null;
+            updateStats();
+            renderBoard();
+        }
+
+        // Update power-up buttons disabled state
+        function updatePowerButtons() {
+            const bombBtn = document.getElementById('bombBtn');
+            const upgradeBtn = document.getElementById('upgradeBtn');
+            const shuffleBtn = document.getElementById('shuffleBtn');
+            // Bomb requires a selected item
+            bombBtn.disabled = !(coins >= 100 && selectedSlot !== null && board[selectedSlot] && board[selectedSlot].type !== 'chest');
+            // Upgrade requires a selected item that is not max level
+            let canUpgrade = false;
+            if (selectedSlot !== null && board[selectedSlot] && board[selectedSlot].type !== 'chest') {
+                canUpgrade = (board[selectedSlot].level < ITEMS.length);
+            }
+            upgradeBtn.disabled = !(coins >= 75 && canUpgrade);
+            // Shuffle requires at least two items on board
+            const itemCount = board.filter(slot => slot !== null).length;
+            shuffleBtn.disabled = !(coins >= 100 && itemCount >= 2);
+        }
+
+        // Theme selection and application
+        function setTheme(theme) {
+            if (theme === 'dark') {
+                document.body.classList.add('dark-theme');
+            } else {
+                document.body.classList.remove('dark-theme');
+            }
+            localStorage.setItem('mk_theme', theme);
+        }
+        function loadTheme() {
+            const stored = localStorage.getItem('mk_theme') || 'default';
+            const select = document.getElementById('themeSelect');
+            select.value = stored;
+            setTheme(stored);
+        }
+
+        
+
+        /* ------------------ Shop & Skins ------------------ */
+        // Define available skins
+        const SKINS = [
+            {
+                id: 'default',
+                name: 'Default',
+                price: 0,
+                bodyClass: '',
+                boardClass: ''
+            },
+            {
+                id: 'galaxy',
+                name: 'Galaxy',
+                price: 500,
+                bodyClass: 'galaxy-skin',
+                boardClass: 'galaxy-board'
+            },
+            {
+                id: 'candy',
+                name: 'Candy',
+                price: 300,
+                bodyClass: 'candy-skin',
+                boardClass: 'candy-board'
+            }
+        ];
+
+        // State for owned skins and selected skin
+        let ownedSkins = {};
+        let selectedSkin = 'default';
+
+        // Load skins from localStorage
+        function loadSkins() {
+            try {
+                const stored = JSON.parse(localStorage.getItem('mk_skins') || '{}');
+                ownedSkins = stored.owned || { default: true };
+                selectedSkin = stored.selected || 'default';
+            } catch (e) {
+                ownedSkins = { default: true };
+                selectedSkin = 'default';
+            }
+            applySkin();
+        }
+
+        // Save skins to localStorage
+        function saveSkins() {
+            localStorage.setItem('mk_skins', JSON.stringify({ owned: ownedSkins, selected: selectedSkin }));
+        }
+
+        // Apply the selected skin to the body and board
+        function applySkin() {
+            // Remove old skin classes
+            SKINS.forEach(skin => {
+                if (skin.bodyClass) document.body.classList.remove(skin.bodyClass);
+                if (skin.boardClass) document.getElementById('gameBoard').classList.remove(skin.boardClass);
+            });
+            // Apply new skin classes
+            const skin = SKINS.find(s => s.id === selectedSkin);
+            if (skin) {
+                if (skin.bodyClass) document.body.classList.add(skin.bodyClass);
+                if (skin.boardClass) document.getElementById('gameBoard').classList.add(skin.boardClass);
+            }
+        }
+
+        // Render shop items in the modal
+        function renderShop() {
+            const container = document.getElementById('shopItems');
+            container.innerHTML = '';
+            SKINS.forEach(skin => {
+                if (skin.id === 'default') return; // no need to show default in shop
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'skin-item';
+                // Preview box
+                const preview = document.createElement('div');
+                preview.className = 'skin-preview';
+                // Add preview background using skin boardClass or bodyClass
+                if (skin.boardClass) {
+                    preview.classList.add(skin.boardClass);
+                } else if (skin.bodyClass) {
+                    preview.classList.add(skin.bodyClass);
+                }
+                // Info
+                const info = document.createElement('div');
+                info.className = 'skin-info';
+                const name = document.createElement('div');
+                name.className = 'skin-name';
+                name.textContent = skin.name;
+                const price = document.createElement('div');
+                price.className = 'skin-price';
+                price.textContent = skin.price + '💰';
+                info.appendChild(name);
+                info.appendChild(price);
+                // Actions
+                const actions = document.createElement('div');
+                actions.className = 'skin-actions';
+                if (!ownedSkins[skin.id]) {
+                    const buyBtn = document.createElement('button');
+                    buyBtn.className = 'btn-buy-skin';
+                    buyBtn.textContent = 'Buy';
+                    buyBtn.disabled = coins < skin.price;
+                    buyBtn.onclick = () => purchaseSkin(skin.id);
+                    actions.appendChild(buyBtn);
+                } else {
+                    const selectBtn = document.createElement('button');
+                    selectBtn.className = 'btn-select-skin';
+                    selectBtn.textContent = selectedSkin === skin.id ? 'Selected' : 'Select';
+                    selectBtn.disabled = (selectedSkin === skin.id);
+                    selectBtn.onclick = () => selectSkin(skin.id);
+                    actions.appendChild(selectBtn);
+                }
+                itemDiv.appendChild(preview);
+                itemDiv.appendChild(info);
+                itemDiv.appendChild(actions);
+                container.appendChild(itemDiv);
+            });
+        }
+
+        // Open shop modal
+        function openShop() {
+            renderShop();
+            document.getElementById('shopOverlay').style.display = 'flex';
+        }
+
+        // Close shop modal
+        function closeShop() {
+            document.getElementById('shopOverlay').style.display = 'none';
+        }
+
+        // Purchase a skin
+        function purchaseSkin(id) {
+            const skin = SKINS.find(s => s.id === id);
+            if (!skin) return;
+            if (ownedSkins[id]) return;
+            if (coins < skin.price) {
+                alert('Not enough coins!');
+                return;
+            }
+            coins -= skin.price;
+            ownedSkins[id] = true;
+            selectSkin(id);
+            saveSkins();
+            updateStats();
+            renderShop();
+        }
+
+        // Select and apply a skin
+        function selectSkin(id) {
+            if (!ownedSkins[id]) return;
+            selectedSkin = id;
+            saveSkins();
+            applySkin();
+            renderShop();
+        }
+        // After all declarations, initialize the game
+        init();
+    </script>
+</body>
+</html>
