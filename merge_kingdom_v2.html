@@ -185,6 +185,7 @@
            ============================================ */
         .header {
             text-align: center;
+            margin-bottom: 24px; /* Fallback */
             margin-bottom: var(--spacing-lg);
             position: relative;
         }
@@ -193,6 +194,7 @@
             font-family: 'Fredoka', cursive;
             font-size: 2.2rem;
             font-weight: 700;
+            background: linear-gradient(135deg, #F59E0B 0%, #7C3AED 50%, #10B981 100%); /* Fallback */
             background: linear-gradient(135deg, var(--secondary) 0%, var(--primary) 50%, var(--accent) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -201,28 +203,36 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            gap: 8px; /* Fallback */
             gap: var(--spacing-sm);
         }
 
         .header-controls {
             display: flex;
             justify-content: center;
+            gap: 8px; /* Fallback */
             gap: var(--spacing-sm);
+            margin-top: 8px; /* Fallback */
             margin-top: var(--spacing-sm);
         }
 
         .icon-btn {
             width: 40px;
             height: 40px;
+            border-radius: 12px; /* Fallback */
             border-radius: var(--radius-md);
+            border: 1px solid rgba(255, 255, 255, 0.2); /* Fallback */
             border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.1); /* Fallback */
             background: var(--glass-bg);
+            color: #F9FAFB; /* Fallback */
             color: var(--text-primary);
             font-size: 1.2rem;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
+            transition: all 0.15s ease; /* Fallback */
             transition: all var(--transition-fast);
         }
 
@@ -496,17 +506,20 @@
 
         .game-slot.filled {
             background: linear-gradient(135deg, rgba(124, 58, 237, 0.2) 0%, rgba(16, 185, 129, 0.1) 100%);
+            border: 2px solid #A78BFA; /* Fallback */
             border: 2px solid var(--primary-light);
             box-shadow: 0 4px 12px rgba(124, 58, 237, 0.2);
         }
 
         .game-slot.selected {
+            border-color: #F59E0B; /* Fallback */
             border-color: var(--secondary);
             box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
         }
 
         .game-slot.drag-over {
             background: rgba(245, 158, 11, 0.2);
+            border-color: #F59E0B; /* Fallback */
             border-color: var(--secondary);
             transform: scale(1.05);
         }
@@ -582,22 +595,28 @@
         .controls {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
+            gap: 8px; /* Fallback */
             gap: var(--spacing-sm);
+            margin-bottom: 16px; /* Fallback */
             margin-bottom: var(--spacing-md);
         }
 
         .btn {
+            padding: 16px; /* Fallback */
             padding: var(--spacing-md);
             border: none;
+            border-radius: 12px; /* Fallback */
             border-radius: var(--radius-md);
             font-family: 'Poppins', sans-serif;
             font-size: 0.9rem;
             font-weight: 600;
             cursor: pointer;
+            transition: all 0.15s ease; /* Fallback */
             transition: all var(--transition-fast);
             display: flex;
             align-items: center;
             justify-content: center;
+            gap: 4px; /* Fallback */
             gap: var(--spacing-xs);
             color: white;
             position: relative;
@@ -639,10 +658,12 @@
         }
 
         .btn-buy {
+            background: linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%); /* Fallback */
             background: var(--gradient-primary);
         }
 
         .btn-sell {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%); /* Fallback */
             background: var(--gradient-accent);
         }
 
